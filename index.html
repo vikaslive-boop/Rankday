@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INICET Rankers Dashboard - Top Performers Analytics</title>
+    <meta name="description" content="Comprehensive insights and analytics for INICET top rankers">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* BASE & THEME VARIABLES */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Premium Palette */
+            --bg-primary: #eef2ff; /* Very light, soft blue */
+            --bg-secondary: #ffffff; /* Card/Container white */
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --gradient-start: #52b9e2; /* Deep Indigo */
+            --gradient-end: #0f8df4; /* Violet */
+            --card-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+            --card-shadow-hover: 0 25px 50px rgba(0,0,0,0.3); /* Stronger lift/shadow */
+            --border-color: #d1d5db;
+            --accent-primary: #67a7e3; /* Main Violet for Total */
+            --accent-secondary: #60aec6; /* Blue for 101-500 */
+            --accent-green: #10b981; /* Premium Green for Top 100 */
+            --accent-red: #ef4444; /* Standard Red for 501-1000 */
+            --bg-gradient-card: linear-gradient(135deg, #f9fafb, #ffffff);
+            --glass-color: rgba(255, 255, 255, 0.4);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0f172a; 
+            --bg-secondary: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --card-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            --card-shadow-hover: 0 25px 50px rgba(0,0,0,0.7);
+            --border-color: #334155;
+            --accent-green: #34d399;
+            --accent-red: #ff6347;
+            --bg-gradient-card: linear-gradient(135deg, #1f2937, #111827);
+            --glass-color: rgba(30, 41, 59, 0.4);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background 0.5s, color 0.5s;
+            perspective: 1000px; /* For 3D transforms */
+        }
+        
+        /* HEADER & GLASSMOPHISM */
+        .header {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            padding: 7rem 2rem 5rem; /* More vertical space */
+            text-align: center;
+            position: relative;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            overflow: hidden;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+        }
+
+        .header h1 {
+            font-size: 4rem; 
+            margin-bottom: 1rem;
+            /* REDUCED THICKNESS: 900 -> 700 */
+            font-weight: 500; 
+            letter-spacing: -1px;
+            display: inline-block;
+            text-transform: uppercase;
+            
+            /* Glassmorphism Effect */
+            background: var(--glass-color);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 1rem 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            
+            animation: pulse-glow 3s infinite ease-in-out;
+        }
+
+        .header p {
+            font-size: 1.5rem; 
+            opacity: 0.95;
+            margin-top: 1rem;
+            animation: fadeIn 0.8s ease-out 0.2s backwards;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 2rem; 
+            right: 2rem;
+            background: var(--glass-color);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5); 
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .container {
+            max-width: 1300px; /* Slightly wider */
+            margin: 0 auto;
+            padding: 4rem 2rem;
+        }
+
+        .section-title {
+            font-size: 2.5rem; 
+            font-weight: 600;
+            margin-bottom: 2rem;
+            color: var(--text-primary);
+            border-left: 6px solid var(--accent-primary); 
+            padding-left: 1.25rem;
+            letter-spacing: 1px;
+        }
+        
+        /* STATS CARDS WITH 3D TILT EFFECT */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .stat-card {
+            background: var(--bg-gradient-card);
+            padding: 2.5rem; 
+            border-radius: 20px; 
+            box-shadow: var(--card-shadow);
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1); 
+            transform-style: preserve-3d; /* Enable 3D transforms */
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .stat-card:hover {
+            box-shadow: var(--card-shadow-hover);
+            transform: translateY(-10px) rotateX(2deg) rotateY(4deg); /* 3D Tilt */
+        }
+
+        .stat-icon {
+            width: 60px; /* Larger icon */
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 400;
+        }
+
+        .stat-value {
+            font-size: 4rem; 
+            font-weight: 500;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+        
+        /* Progress Bar Styles */
+        .progress-bar-container {
+            height: 8px;
+            background-color: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 1.5rem;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            transition: width 1s ease-out;
+            border-radius: 4px; /* Ensure bar has rounded corners too */
+        }
+        
+        /* Specific Bar Colors and Animations */
+        
+        /* Total Rankers Bar (100% width) - Violet */
+        .bar-total { background-color: var(--accent-primary); animation: load-bar-total 2s ease-out forwards; }
+        
+        /* Top 100 Bar (17.8% width) - Green */
+        .bar-top-100 { background-color: var(--accent-green); animation: load-bar-top-100 2s ease-out forwards; }
+        
+        /* 101-500 Bar (48.2% width) - Blue */
+        .bar-mid-rank { background-color: var(--accent-secondary); animation: load-bar-mid-rank 2s ease-out forwards; }
+        
+        /* 501-1000 Bar (33.9% width) - Red */
+        .bar-low-rank { background-color: var(--accent-red); animation: load-bar-low-rank 2s ease-out forwards; }
+
+
+        /* CHARTS & PLANS */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 2rem; 
+            margin-bottom: 4rem;
+        }
+
+        .chart-card {
+            background: var(--bg-gradient-card);
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s;
+        }
+        
+        .chart-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+
+        .chart-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            color: var(--text-primary);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        .plans-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 4rem;
+        }
+
+        .plan-card {
+            background: var(--bg-secondary);
+            padding: 2rem; 
+            border-radius: 16px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid var(--border-color); 
+        }
+
+        .plan-card:hover {
+            box-shadow: var(--card-shadow);
+            transform: translateY(-8px); 
+            border-color: var(--accent-primary);
+        }
+
+        .plan-icon {
+            width: 64px; 
+            height: 64px;
+            border-radius: 50%; /* Circular Icon */
+            background: linear-gradient(45deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 15px rgba(99, 102, 241, 0.4); 
+        }
+
+        .plan-name {
+            font-weight: 600;
+            font-size: 1.2rem; 
+            margin-bottom: 0.5rem;
+        }
+        .plan-desc {
+    font-size: 0.95rem; /* Consistent size */
+    color: var(--text-secondary);
+    margin-bottom: 2rem; /* <-- THIS CREATES THE DISTANCE! (2rem = ~32px) */
+        }
+
+        .plan-badge {
+            background: var(--accent-green);
+            color: white;
+            padding: 0.4rem 1.5rem; 
+            border-radius: 25px;
+            font-weight: 500;
+            box-shadow: 0 3px 10px rgba(16, 185, 129, 0.4);
+        }
+
+        /* HEATMAP REDESIGN */
+        .centers-section-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .center-card {
+            background: var(--bg-secondary);
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            border-top: 5px solid;
+            transition: all 0.3s;
+        }
+        
+        .center-card:hover {
+            transform: scale(1.02);
+        }
+
+        .center-card-header {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .center-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .center-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            background: var(--bg-primary);
+            font-weight: 600;
+            border-left: 5px solid;
+            transition: all 0.2s;
+        }
+
+        .center-item:hover {
+            background: rgba(var(--accent-primary), 0.05);
+        }
+
+        .item-count {
+            font-weight: 700;
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            color: white;
+        }
+
+        /* Color Mapping for Heatmap */
+        .border-high { border-color: var(--accent-red); }
+        .border-medium { border-color: #ff9500; }
+        .border-low { border-color: var(--accent-green); }
+        .border-minimal { border-color: var(--border-color); }
+
+        .bg-high { background-color: var(--accent-red); }
+        .bg-medium { background-color: #ff9500; }
+        .bg-low { background-color: var(--accent-green); }
+        .bg-minimal { background-color: #94a3b8; }
+
+
+        /* INTERVIEWS SECTION */
+        .interviews-grid {
+             display: grid;
+            /* Forces exactly 3 equal columns */
+            grid-template-columns: repeat(3, 1fr); 
+            /* Spacing between the columns and rows */
+            gap: 2rem; 
+            /* REMOVE the 80px side padding so the grid aligns with the main content container (.container) */
+            padding-left: 0; 
+            padding-right: 0;
+            margin: 0; /* Ensure no residual margins */
+        .interview-card}
+        .interviews-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            grid-template-columns: repeat(3, 1fr);
+            gap: 3rem;
+            padding-left: 80px;
+            padding-right: 80px;
+        }
+
+        .interview-card {
+            background: var(--bg-gradient-card);
+            /* Reduced internal padding for better fit */
+            padding: 2.5rem; 
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            border: 3px solid var(--border-color);
+            /* Set margin to zero so the grid 'gap' handles all spacing */
+            margin: 0; 
+        }
+
+        .interview-card:hover {
+            box-shadow: var(--card-shadow-hover);
+            transform: translateY(-12px) scale(1.01);
+            border-color: var(--accent-primary);
+
+        }
+
+        .interview-header {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+            align-items: center;
+        }
+
+        .interview-avatar {
+            width: 50px; /* Larger avatar */
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 600;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            flex-shrink: 0;
+        }
+
+        .interview-info h3 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+        /* Bubble View Settings */
+.center-visual {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    justify-content: center;
+    margin: 30px 0;
+}
+
+.center-bubble {
+    padding: 12px 24px;
+    border-radius: 30px;
+    color: white;
+    font-weight: bold;
+    text-align: center;
+    position: relative;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: default;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.center-bubble:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    z-index: 2;
+}
+
+.bubble-count {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    background: #ff4757;
+    color: white;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 800;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+        /* Ranker Spotlight Badge */
+        .spotlight-badge {
+            display: inline-block;
+            background: var(--accent-red);
+            color: white;
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            font-size:1.2rem;
+            font-weight: 600;
+            box-shadow: 0 0 15px rgba(255, 68, 68, 0.7); /* Glowing effect */
+            animation: pulse-badge 2s infinite ease-in-out;
+            margin-left: 1rem;
+        }
+
+        .interview-rank {
+            background: var(--accent-green);
+            color: white;
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            font-size: 1.95rem;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.5);
+        }
+
+        .interview-details > div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between; 
+            margin-bottom: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-secondary);
+        }
+
+        .youtube-link {
+            width: 70px;
+            height: 70px;
+            background: var(--accent-red); 
+            border-radius: 50%;
+            color: white; 
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Springy transition */
+            text-decoration: none;
+            box-shadow: 0 4px 10px rgba(255, 59, 48, 0.5);
+            margin-left: 1.5rem;
+        }
+
+        .youtube-link:hover {
+            transform: scale(1.5); 
+            background: #ff5c52;
+            box-shadow: 0 0 20px var(--accent-red);
+        }
+        
+        /* FOOTER */
+        footer {
+            background: var(--bg-secondary);
+            padding: 3rem;
+            text-align: center;
+            color: var(--text-secondary);
+            margin-top: 4rem;
+            border-top: 2px solid var(--border-color);
+        }
+
+        /* KEYFRAME ANIMATIONS */
+        @keyframes pulse-glow {
+            0% { text-shadow: 0 0 10px rgba(255, 255, 255, 0.3); }
+            50% { text-shadow: 0 0 25px rgba(255, 255, 255, 0.8); }
+            100% { text-shadow: 0 0 10px rgba(255, 255, 255, 0.3); }
+        }
+        
+        @keyframes pulse-badge {
+            0% { box-shadow: 0 0 5px rgba(255, 68, 68, 0.5); }
+            50% { box-shadow: 0 0 15px rgba(255, 68, 68, 1); }
+            100% { box-shadow: 0 0 5px rgba(255, 68, 68, 0.5); }
+        }
+
+        /* Progress Bar Keyframes (Calculated Widths) */
+        @keyframes load-bar-total {
+            from { width: 0; }
+            to { width: 100%; } /* 56/56 */
+        }
+        @keyframes load-bar-top-100 {
+            from { width: 0; }
+            to { width: 17.8%; } /* 10/56 */
+        }
+        @keyframes load-bar-mid-rank {
+            from { width: 0; }
+            to { width: 48.2%; } /* 27/56 */
+        }
+        @keyframes load-bar-low-rank {
+            from { width: 0; }
+            to { width: 33.9%; } /* 19/56 */
+        }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2.5rem; padding: 0.75rem 1.5rem; }
+            .header p { font-size: 1.2rem; }
+            .charts-grid { grid-template-columns: 1fr; }
+            .stats-grid, .plans-grid, .centers-section-container, .interviews-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        /* ================================
+   ⭐ PREMIUM TESTIMONIAL SYSTEM
+   Clean • Emotional • Professional
+   ================================ */
+
+.testimonials-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 2.5rem;
+    padding: 1rem 0 3rem;
+}
+
+/* Premium Gradient Cards */
+.testimonial-card {
+    position: relative;
+    padding: 2.3rem;
+    border-radius: 24px;
+
+    /* Soft Elegant Gradient */
+    background: linear-gradient(
+        145deg,
+        rgba(255,255,255,0.85),
+        rgba(245,245,255,0.55)
+    );
+
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+
+    border: 1px solid rgba(255,255,255,0.45);
+
+    box-shadow: 
+        0 8px 20px rgba(0,0,0,0.08),
+        0 0 40px rgba(125, 148, 255, 0.08);
+
+    transition: all 0.4s ease;
+    overflow: hidden;
+    animation: fadeInTestimonial 0.9s ease both;
+}
+
+/* Smooth Lift On Hover */
+.testimonial-card:hover {
+    transform: translateY(-10px) scale(1.02);
+    box-shadow: 
+        0 12px 35px rgba(0,0,0,0.12),
+        0 0 55px rgba(100, 150, 255, 0.12);
+}
+
+/* Soft Pastel Floating Light */
+.testimonial-card::before {
+    content: "";
+    position: absolute;
+    width: 150px;
+    height: 150px;
+    top: -30px;
+    right: -30px;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        rgba(135, 165, 255, 0.25),
+        transparent 60%
+    );
+    filter: blur(22px);
+    opacity: 0.4;
+}
+
+/* Classy Quote Icon */
+.testimonial-card::after {
+    content: "“";
+    position: absolute;
+    top: 12px;
+    left: 22px;
+    font-size: 5rem;
+    font-weight: 700;
+    color: rgba(90, 120, 255, 0.18);
+    font-family: serif;
+}
+
+/* Rank Header Tag */
+.testimonial-rank {
+    display: inline-block;
+    padding: 0.35rem 1rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: linear-gradient(135deg, #5b7bff, #8ca8ff);
+    border-radius: 12px;
+    margin-bottom: 1.2rem;
+    letter-spacing: 0.3px;
+}
+
+/* Testimonial Paragraph */
+.testimonial-text {
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--text-primary);
+    white-space: pre-line;
+    font-weight: 400;
+}
+
+/* Smooth Fade Animation */
+@keyframes fadeInTestimonial {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+    </style>
+</head>
+<body>
+    <header class="header">
+        <button class="theme-toggle" onclick="toggleTheme()">
+            <span id="theme-icon">🌙</span> Toggle Theme
+        </button>
+        <h1 class="pulsating-title">INICET Rankers Dashboard</h1>
+        <p> Insights into top performers •  Rank 1-1000</p>
+    </header>
+
+    <div class="container">
+        <section class="section">
+            <h2 class="section-title">Performance Overview</h2>
+            <div class="stats-grid">
+                
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div>
+                            <p class="stat-label">TotalDBMCI Rankers</p>
+                            <p class="stat-value">56</p>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(99, 102, 241, 0.1); color: var(--accent-primary);">👥</div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar bar-total" style="width: 100%;"></div>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div>
+                            <p class="stat-label">Top 100 Ranks</p>
+                            <p class="stat-value">10</p>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--accent-green);">🏆</div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar bar-top-100" style="width: 17.8%;"></div>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div>
+                            <p class="stat-label">Rank 101-500</p>
+                            <p class="stat-value">27</p>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(59,130,246,0.1); color: var(--accent-secondary);">🎯</div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar bar-mid-rank" style="width: 48.2%;"></div>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div>
+                            <p class="stat-label">Rank 501-1000</p>
+                            <p class="stat-value">19</p>
+                        </div>
+                        <div class="stat-icon" style="background: rgba(239, 68, 68, 0.1); color: var(--accent-red);">📈</div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar bar-low-rank" style="width: 33.9%;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="section">
+            <h2 class="section-title">Plans (Rank 1-1000)</h2>
+            <div class="plans-grid">
+                <div class="plan-card">
+                    <div class="plan-icon">👥</div>
+                    <h3 class="plan-name">F2F (Face-to-Face)</h3>
+                    <p class="plan-desc">In-person classroom coaching</p>
+                    <span class="plan-badge">26 Rankers</span>
+                </div>
+                <div class="plan-card">
+                    <div class="plan-icon">📅</div>
+                    <h3 class="plan-name">Live T&D</h3>
+                    <p class="plan-desc">Test & Discussions live</p>
+                    <span class="plan-badge">12 Rankers</span>
+                </div>
+                <div class="plan-card">
+                    <div class="plan-icon">🎥</div>
+                    <h3 class="plan-name">Live 360</h3>
+                    <p class="plan-desc">Guided Learning</p>
+                    <span class="plan-badge">11 Rankers</span>
+                </div>
+                 <div class="plan-card">
+                    <div class="plan-icon">📖</div>
+                    <h3 class="plan-name">Regular Batch</h3>
+                    <p class="plan-desc">Older Live/Recorded Classes</p>
+                    <span class="plan-badge">2 Rankers</span>
+                </div>
+                <div class="plan-card">
+                    <div class="plan-icon">📖</div>
+                    <h3 class="plan-name">Foundation Batch</h3>
+                    <p class="plan-desc">Focused Live Classes</p>
+                    <span class="plan-badge">2 Rankers</span>
+                </div>
+                <div class="plan-card">
+                    <div class="plan-icon">📚</div>
+                    <h3 class="plan-name">Advance Plus/Essential</h3>
+                    <p class="plan-desc">Pre-recorded content/Qbank</p>
+                    <span class="plan-badge">2 Rankers</span>
+                </div>
+                 <div class="plan-card">
+                    <div class="plan-icon">📖</div>
+                    <h3 class="plan-name">Pre-Foundation Batch</h3>
+                    <p class="plan-desc">Introductory Live Classes</p>
+                    <span class="plan-badge">1 Ranker</span>
+                </div>
+                 <div class="plan-card">
+                    <div class="plan-icon">📚</div>
+                    <h3 class="plan-name">Essential</h3>
+                    <p class="plan-desc">Basic subscription plan</p>
+                    <span class="plan-badge">1 Ranker</span>
+                </div>
+            </div>
+        </section>
+        <section class="section">
+            <h2 class="section-title">Distribution Analysis</h2>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3 class="chart-title">Rank Range Distribution</h3>
+                    <canvas id="donutChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">Plan Distribution (Rank 1-1000)</h3>
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        
+
+        <section class="section">
+            <h2 class="section-title">F2F Center Performance</h2>
+            
+            <div class="centers-section-container">
+                <div class="center-card border-high">
+                    <div class="center-card-header" style="color: var(--accent-red);">
+                        🥇 Rank 1-100
+                    </div>
+                    <div class="center-list">
+                        <div class="center-item border-high">
+                            <span>Delhi</span>
+                            <span class="item-count bg-high">5</span>
+                        </div>
+                        <div class="center-item border-minimal">
+                            <span>Vijayawada</span>
+                            <span class="item-count bg-minimal">1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="center-card border-medium">
+                    <div class="center-card-header" style="color: #ff9500;">
+                        🥈 Rank 101-500
+                    </div>
+                    <div class="center-list">
+                        <div class="center-item border-medium">
+                            <span>Delhi</span>
+                            <span class="item-count bg-medium">4</span>
+                        </div>
+                        <div class="center-item border-low">
+                            <span>Hyderbad</span>
+                            <span class="item-count bg-low">2</span>
+                        </div>
+                        <div class="center-item border-minimal">
+                            <span>Bangalore</span>
+                            <span class="item-count bg-minimal">1</span>
+                        </div>
+                        <div class="center-item border-minimal">
+                            <span>Kolkata, Vizag, etc.</span>
+                            <span class="item-count bg-minimal">4</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="center-card border-low">
+                    <div class="center-card-header" style="color: var(--accent-green);">
+                        🥉 Rank 501-1000
+                    </div>
+                    <div class="center-list">
+                        <div class="center-item border-low">
+                            <span>Bangalore</span>
+                            <span class="item-count bg-low">3</span>
+                        </div>
+                        <div class="center-item border-low">
+                            <span>Delhi</span>
+                            <span class="item-count bg-low">2</span>
+                        </div>
+                        <div class="center-item border-minimal">
+                            <span>Kolkata, Vijayawada, etc.</span>
+                            <span class="item-count bg-minimal">4</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+
+        <section class="section">
+            <h2 class="section-title">Rankers By Centers</h2>
+                    
+                    <div class="center-visual">
+                        <div class="center-bubble" style="background: linear-gradient(135deg, #ff6b6b, #ee5a24); font-size: 1.5rem;">
+                            Delhi
+                            <div class="bubble-count">11</div>
+                        </div>
+                        
+                        <div class="center-bubble" style="background: linear-gradient(135deg, #4facfe, #00f2fe); font-size: 1.45rem;">
+                            Bangalore
+                            <div class="bubble-count">4</div>
+                        </div>
+
+                        <div class="center-bubble" style="background: linear-gradient(135deg, #43e97b, #38f9d7); font-size: 1.3rem;">
+                            Hyderabad
+                            <div class="bubble-count">3</div>
+                        </div>
+
+                        <div class="center-bubble" style="background: linear-gradient(135deg, #fa709a, #fee140); font-size: 1.2rem;">
+                            Vizag
+                            <div class="bubble-count">2</div>
+                        </div>
+
+                        <div class="center-bubble" style="background: linear-gradient(135deg, #667eea, #764ba2); font-size: 1.1rem;">
+                            Vijayawada
+                            <div class="bubble-count">2</div>
+                        </div>
+
+                        <div class="center-bubble" style="background: linear-gradient(135deg, #f093fb, #f5576c); font-size: 0.95rem;">
+                            Kolkata
+                            <div class="bubble-count">2</div>
+                        </div> 
+
+                        <div class="center-bubble" style="background: linear-gradient(135deg, #89f7fe, #66a6ff); font-size: 0.95rem;">
+                            Vishakhapatnam
+                            <div class="bubble-count">1</div>
+                        </div>
+
+                        <div class="center-bubble" style="background: linear-gradient(135deg, #fdcbf1, #e6dee9); color: #555; font-size: 0.95rem;">
+                            Bhubaneshwar
+                            <div class="bubble-count">1</div>
+                        </div>
+                    </div>
+                </div>
+            <section class="section">
+                <h2 class="section-title">Interviews (Ranker Spotlight)</h2>
+            <div class="interviews-grid">
+                <div class="interview-card">
+                    <div class="interview-header">
+                        <div class="interview-avatar">A</div>
+                        <div class="interview-info">
+                            <h3>Abhinav Agarwal <span class="spotlight-badge">Spotlight</span></h3>
+                            <span class="interview-rank">🏆 Rank 3</span>
+                        </div>
+                    </div>
+                    <div class="interview-details">
+                        <div>
+                            <span>📍 AIIMS Delhi</span>
+                        </div>
+                        <div>
+                            <span>📚 F2F Delhi</span>
+                            <a href="https://www.youtube.com/watch?v=QacxB4cdmnI" target="_blank" class="youtube-link" title="Watch Interview">▶️</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="interview-card">
+                    <div class="interview-header">
+                        <div class="interview-avatar">S</div>
+                        <div class="interview-info">
+                            <h3>Shreyas Agarwal <span class="spotlight-badge">Spotlight</span></h3>
+                            <span class="interview-rank">🏆 Rank 10</span>
+                        </div>
+                    </div>
+                    <div class="interview-details">
+                        <div>
+                            <span>📍 AIIMS Delhi</span>
+                        </div>
+                        <div>
+                            <span>📚 F2F Delhi</span>
+                            <a href="https://www.youtube.com/watch?v=7kz8ABBfufc" target="_blank" class="youtube-link" title="Watch Interview">▶️</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="interview-card">
+                    <div class="interview-header">
+                        <div class="interview-avatar">S</div>
+                        <div class="interview-info">
+                            <h3>Soham Pincha <span class="spotlight-badge">Spotlight</span></h3>
+                            <span class="interview-rank">🏆 Rank 20</span>
+                        </div>
+                    </div>
+                    <div class="interview-details">
+                        <div>
+                            <span>📍 AIIMS Delhi</span>
+                        </div>
+                        <div>
+                            <span>📚 F2F Delhi</span>
+                            <a href="https://www.youtube.com/watch?v=koYjruTiR_Q" target="_blank" class="youtube-link" title="Watch Interview">▶️</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="interview-card">
+                    <div class="interview-header">
+                        <div class="interview-avatar">P</div>
+                        <div class="interview-info">
+                            <h3>Pooja V</h3>
+                            <span class="interview-rank">🏆 Rank 65</span>
+                        </div>
+                    </div>
+                    <div class="interview-details">
+                        <div>
+                            <span>📍 JIPMER Puducherry</span>
+                        </div>
+                        <div>
+                            <span>📚 Live T&D</span>
+                            <a href="https://www.youtube.com/watch?v=0lsisB7K20Y" target="_blank" class="youtube-link" title="Watch Interview">▶️</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="interview-card">
+                    <div class="interview-header">
+                        <div class="interview-avatar">A</div>
+                        <div class="interview-info">
+                            <h3>Anustup Bhattacharyya</h3>
+                            <span class="interview-rank">🏆 Rank 68</span>
+                        </div>
+                    </div>
+                    <div class="interview-details">
+                        <div>
+                            <span>📍 AIIMS Delhi</span>
+                        </div>
+                        <div>
+                            <span>📚 F2F Delhi</span>
+                            <a href="https://www.youtube.com/watch?v=SPyTTvPhLjg" target="_blank" class="youtube-link" title="Watch Interview">▶️</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="interview-card">
+                    <div class="interview-header">
+                        <div class="interview-avatar">A</div>
+                        <div class="interview-info">
+                            <h3>Aishwarya Bhat</h3>
+                            <span class="interview-rank">🏆 Rank 83</span>
+                        </div>
+                    </div>
+                    <div class="interview-details">
+                        <div>
+                            <span>📍 BMCRI Bangalore</span>
+                        </div>
+                        <div>
+                            <span>📚 Live 360</span>
+                            <a href="https://www.youtube.com/watch?v=B51IQ3yuM04" target="_blank" class="youtube-link" title="Watch Interview">▶️</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        </div>
+<section class="section">
+    <h2 class="section-title">Few Testimonials</h2>
+
+    <div class="testimonials-grid">
+        
+        <!-- Rank 157 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 157</h3>
+            <p class="testimonial-text">
+                Live tnd classes helped with revisions and identify my weak areas.
+            </p>
+        </div>
+
+        <!-- Rank 254 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 254</h3>
+            <p class="testimonial-text">
+                Thanking you for your support throughout this journey
+            </p>
+        </div>
+
+        <!-- Rank 262 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 262</h3>
+            <p class="testimonial-text">
+                It's was a very beautiful journey with DBMCI. I started it from Feb as a DBMCI online live class student and really thank DBMCI for this
+            </p>
+        </div>
+
+        <!-- Rank 445 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 445</h3>
+            <p class="testimonial-text">
+                Grateful to DBMCI specially Dr Ashwani sir for anatomy.
+            </p>
+        </div>
+
+        <!-- Rank 502 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 502</h3>
+            <p class="testimonial-text">
+                Bhatia classes really helped me a lot, specially surgery, medicine. The videos made my concept so much clear that helped me eventually.
+            </p>
+        </div>
+
+        <!-- Rank 524 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 524</h3>
+            <p class="testimonial-text">
+                From AIR 907 in May 2025 to 524 in Nov 2025, a very up and down journey, but ultimately everything ends well.
+            </p>
+        </div>
+
+        <!-- Rank 603 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 603</h3>
+            <p class="testimonial-text">
+                For me it's before and after themeem sirs class…. It made a huge difference… His passion for medicine made me push my limits …to give every bit of me into preparation.
+            </p>
+        </div>
+
+        <!-- Rank 781 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 781</h3>
+            <p class="testimonial-text">
+                From not qualifying to 12k to securing rank 781 — INICET has been a long climb, but consistency and resilience made it possible.
+            </p>
+        </div>
+
+        <!-- Rank 1682 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 1682</h3>
+            <p class="testimonial-text">
+                Dbmci test and discussion is the best thing which gave me extra 10 to 11 questions.
+            </p>
+        </div>
+
+        <!-- Rank 1867 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 1867</h3>
+            <p class="testimonial-text">
+                Previous year topic based as always.
+            </p>
+        </div>
+
+        <!-- Rank 2897 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 2897</h3>
+            <p class="testimonial-text">
+                From rank 22k in neet to 2897.. Not a great rank but the improvement is what I needed. Thriving to do better everyday!
+            </p>
+        </div>
+
+        <!-- Rank 9010 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 9010</h3>
+            <p class="testimonial-text">
+                It was a nice journey, enjoyed each and every class…
+            </p>
+        </div>
+
+        <!-- Rank 12190 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 12190</h3>
+            <p class="testimonial-text">
+                In Neet 2025 scored 1lakh+ … Studied hard for 3 months with DBMCI and gave my INICET November session.. I scored much better rank. Gained a lot of knowledge and confidence.
+            </p>
+        </div>
+
+        <!-- Rank 18975 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 18975</h3>
+            <p class="testimonial-text">
+                I am happy that I got much better rank than the last attempt. This rank is my confidence booster for what I'm targeting next year May INI CET.
+            </p>
+        </div>
+
+        <!-- Rank 22960 -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 22960</h3>
+            <p class="testimonial-text">
+                Started post internship but satisfied with result as I only studied for 1-2 months.
+            </p>
+        </div>
+
+        <!-- Rank 157 (Long Testimonial) -->
+        <div class="testimonial-card">
+            <h3 class="testimonial-rank">Rank 157</h3>
+            <p class="testimonial-text">
+                I came to know about live tnd through instagram. I had watched some of the one shot sessions on YouTube before my NEET PG… Tnd helped me prepare, revise, and clear my concepts.
+            </p>
+        </div>
+
+    </div>
+</section>
+
+    <footer>
+        <p> 2025 INICET Rankers Dashboard • </p>
+    </footer>
+
+    <script>
+        // Theme Toggle
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            const icon = document.getElementById('theme-icon');
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            icon.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+            
+            // Update charts
+            updateChartColors();
+        }
+
+        // Load saved theme
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const icon = document.getElementById('theme-icon');
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            icon.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+        });
+
+        // Get current theme colors
+        function getColors() {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            return {
+                text: isDark ? '#f1f5f9' : '#1e293b',
+                grid: isDark ? '#334155' : '#e2e8f0',
+                barColor: isDark ? '#8b5cf6' : '#6366f1' // Use theme accent color for bars
+            };
+        }
+
+        // Donut Chart
+        const donutCtx = document.getElementById('donutChart').getContext('2d');
+        let donutChart = new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['1-100', '101-500', '501-1000', '1000-5000', '5000+'],
+                datasets: [{
+                    data: [10, 27, 19, 41, 63],
+                    backgroundColor: [
+                        '#10b981', /* Accent Green */
+                        '#3b82f6', /* Accent Blue */
+                        '#6366f1', /* Accent Violet */
+                        '#94a3b8',
+                        '#cbd5e1'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: getColors().text,
+                            padding: 15,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Bar Chart - UPDATED DATA
+        const barCtx = document.getElementById('barChart').getContext('2d');
+        let barChart = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: ['F2F', 'Live T&D', 'Live 360', 'Regular', 'Foundation', 'Pre Foundation', 'Essential', 'Advance Plus'],
+                datasets: [{
+                    label: 'Number of Rankers',
+                    data: [26, 12, 11, 2, 2, 1, 1, 1], 
+                    backgroundColor: getColors().barColor, 
+                    borderRadius: 10,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 30, 
+                        ticks: {
+                            color: getColors().text,
+                            stepSize: 5 
+                        },
+                        grid: {
+                            color: getColors().grid
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: getColors().text
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // Update chart colors on theme change
+        function updateChartColors() {
+            const colors = getColors();
+            
+            donutChart.options.plugins.legend.labels.color = colors.text;
+            donutChart.update();
+            
+            barChart.data.datasets[0].backgroundColor = colors.barColor;
+            barChart.options.scales.y.ticks.color = colors.text;
+            barChart.options.scales.y.grid.color = colors.grid;
+            barChart.options.scales.x.ticks.color = colors.text;
+            barChart.update();
+        }
+    </script>
+</body>
+</html>
